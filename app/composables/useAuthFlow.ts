@@ -1,0 +1,385 @@
+import type { AuthStep } from '~/types/auth'
+import { formatAuthError } from '~/utils/error'
+
+export function useAuthFlow() {
+  const currentStep = useState<AuthStep>('auth-step', () => 'username')
+  const error = useState<any>('auth-error', () => null)
+  const loading = useState<boolean>('auth-loading', () => false)
+  const availableMethods = useState<string[]>('auth-methods', () => [])
+  const passkeyChallenge = useState<any>('auth-passkey-challenge', () => null)
+  const prefilledUsername = useState<string>('auth-prefilled-username', () => '')
+  
+  const authRequestId = useState<string | null>('auth-request-id', () => null)
+  const samlRequestId = useState<string | null>('saml-request-id', () => null)
+
+  const { sessionState, sessionCookie, upsertKnownSession, knownSessionsCookie, removeKnownSession, invalidateKnownSession } = useSession()
+
+  // Fetch and cache auth methods for a user. Pass an explicit userId or falls
+  // back to the current session user. Skips the request when methods are
+  // already populated (used by finalizeAuthentication to avoid double-fetching).
+  async function loadAuthMethods(userId?: string | null, { force = false } = {}) {
+    const uid = userId ?? sessionState.value?.userId
+    if (!uid) return
+    if (!force && availableMethods.value.length > 0) return
+    try {
+      const methods = await $fetch('/api/session/auth-methods', { params: { userId: uid } })
+      availableMethods.value = (methods as any)?.authMethodTypes || []
+    } catch (e) {
+      console.error('Failed to fetch auth methods', e)
+    }
+  }
+
+  // Parse OIDC/SAML requests from URL
+  async function parseAuthRequest() {
+    const route = useRoute()
+    if (route.query.authRequest) authRequestId.value = route.query.authRequest as string
+    if (route.query.samlRequest) samlRequestId.value = route.query.samlRequest as string
+
+    const isExplicitPrompt = route.query.prompt === 'select_account' || route.query.prompt === 'login'
+    
+    // If we are already mid-flow (e.g., redirected from IDP process) and no explicit prompt, do not override step
+    if (!isExplicitPrompt && currentStep.value !== 'username' && currentStep.value !== 'account-picker') {
+      return
+    }
+
+    // If we have a session cookie but no active session, try to restore it
+    if (sessionCookie.value && !sessionState.value) {
+      try {
+        const result = await $fetch('/api/session/current', {
+          method: 'POST',
+          body: {
+            sessionId: sessionCookie.value.sessionId,
+            sessionToken: sessionCookie.value.sessionToken
+          }
+        })
+        const res = result as any
+        sessionState.value = {
+          sessionId: sessionCookie.value!.sessionId,
+          sessionToken: sessionCookie.value!.sessionToken,
+          loginName: res.session?.factors?.user?.loginName || '',
+          userId: res.session?.factors?.user?.id,
+          displayName: res.session?.factors?.user?.displayName || '',
+          factors: res.session?.factors,
+        }
+      } catch (err: any) {
+        const failedSessionId = sessionCookie.value?.sessionId
+        sessionCookie.value = null
+        sessionState.value = null
+
+        if (failedSessionId && (err?.statusCode === 404 || err?.statusMessage === 'Not Found' || err?.data?.message?.includes('not_found') || err?.data?.message?.includes('QUERY-SFeaa'))) {
+          const failedSession = knownSessionsCookie.value?.find(s => s.sessionId === failedSessionId)
+          if (failedSession) {
+            invalidateKnownSession(failedSessionId)
+            prefilledUsername.value = failedSession.loginName
+            error.value = { message: 'Your session has expired. Please reauthenticate.' }
+            currentStep.value = 'username'
+            return
+          }
+        }
+      }
+    }
+
+    if (sessionState.value) {
+      if (authRequestId.value || samlRequestId.value || route.query.prompt === 'select_account') {
+        currentStep.value = 'account-picker'
+      } else {
+        return navigateTo('/signedin')
+      }
+    } else if (knownSessionsCookie.value && knownSessionsCookie.value.length > 0) {
+      currentStep.value = 'account-picker'
+    }
+  }
+
+  async function checkUsername(loginName: string, idpIntentId?: string, idpIntentToken?: string) {
+    loading.value = true
+    error.value = null
+    try {
+      const result = await $fetch('/api/session/create', {
+        method: 'POST',
+        body: { loginName, idpIntentId, idpIntentToken },
+      })
+
+      const res = result as any
+      sessionState.value = {
+        sessionId: res.sessionId,
+        sessionToken: res.sessionToken,
+        loginName: res.session?.factors?.user?.loginName || loginName,
+        userId: res.details?.userId || res.session?.factors?.user?.id,
+        displayName: res.session?.factors?.user?.displayName || loginName,
+        factors: res.session?.factors,
+      }
+      sessionCookie.value = { 
+        sessionId: res.sessionId, 
+        sessionToken: res.sessionToken 
+      }
+
+      await loadAuthMethods(sessionState.value?.factors?.user?.id, { force: true })
+
+      const hasPassword = availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_PASSWORD')
+      const hasPasskey = availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_PASSKEY')
+      const hasTotp = availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_TOTP')
+
+      if (idpIntentId && idpIntentToken) {
+        await finalizeAuthentication()
+      } else if (hasPasskey && !hasPassword) {
+        currentStep.value = 'passkey'
+      } else if (hasPassword && !hasPasskey) {
+        currentStep.value = 'password'
+      } else if (hasPassword && hasPasskey) {
+        currentStep.value = 'method-select'
+      } else if (hasTotp) {
+        currentStep.value = 'totp'
+      } else {
+        error.value = { message: 'No supported authentication methods found for this user.' }
+      }
+    } catch (err: any) {
+      error.value = formatAuthError(err, 'Failed to find user. Please check your username.')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function verifyPassword(password: string) {
+    if (!sessionState.value) return
+    loading.value = true
+    error.value = null
+    try {
+      const result = await $fetch('/api/session/password', {
+        method: 'POST',
+        body: {
+          sessionId: sessionState.value.sessionId,
+          sessionToken: sessionState.value.sessionToken,
+          password,
+        },
+      })
+
+      sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
+      sessionState.value.factors = (result as any).session?.factors || sessionState.value.factors
+      if (sessionCookie.value) {
+        sessionCookie.value = { ...sessionCookie.value, sessionToken: sessionState.value.sessionToken }
+      }
+
+      if (availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_TOTP')) {
+        currentStep.value = 'totp'
+      } else {
+        await finalizeAuthentication()
+      }
+    } catch (err: any) {
+      error.value = formatAuthError(err, 'Invalid password. Please try again.')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function verifyTotp(code: string) {
+    if (!sessionState.value) return
+    loading.value = true
+    error.value = null
+    try {
+      const result = await $fetch('/api/session/totp', {
+        method: 'POST',
+        body: {
+          sessionId: sessionState.value.sessionId,
+          sessionToken: sessionState.value.sessionToken,
+          code,
+        },
+      })
+
+      sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
+      sessionState.value.factors = (result as any).session?.factors || sessionState.value.factors
+      if (sessionCookie.value) {
+        sessionCookie.value = { ...sessionCookie.value, sessionToken: sessionState.value.sessionToken }
+      }
+
+      await finalizeAuthentication()
+    } catch (err: any) {
+      error.value = formatAuthError(err, 'Invalid code. Please try again.')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function requestPasskeyChallenge() {
+    if (!sessionState.value) return
+    loading.value = true
+    error.value = null
+    try {
+      const config = useRuntimeConfig()
+      const result = await $fetch('/api/session/passkey-challenge', {
+        method: 'POST',
+        body: {
+          sessionId: sessionState.value.sessionId,
+          sessionToken: sessionState.value.sessionToken,
+          domain: config.public.appDomain,
+        },
+      })
+
+      sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
+      passkeyChallenge.value = (result as any).challenges?.webAuthN?.publicKeyCredentialRequestOptions
+
+      return passkeyChallenge.value
+    } catch (err: any) {
+      error.value = formatAuthError(err, 'Failed to request passkey challenge.')
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function verifyPasskey(credentialAssertionData: any) {
+    if (!sessionState.value) return
+    loading.value = true
+    error.value = null
+    try {
+      const result = await $fetch('/api/session/passkey-verify', {
+        method: 'POST',
+        body: {
+          sessionId: sessionState.value.sessionId,
+          sessionToken: sessionState.value.sessionToken,
+          credentialAssertionData,
+        },
+      })
+
+      sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
+      sessionState.value.factors = (result as any).session?.factors || sessionState.value.factors
+      sessionCookie.value = { sessionId: sessionState.value.sessionId, sessionToken: sessionState.value.sessionToken }
+
+      await finalizeAuthentication()
+    } catch (err: any) {
+      error.value = formatAuthError(err, 'Passkey verification failed.')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function finalizeAuthentication() {
+    if (!sessionState.value) return
+
+    if (!authRequestId.value && !samlRequestId.value) {
+      return navigateTo('/signedin')
+    }
+
+    loading.value = true
+    error.value = null
+    try {
+      const result = await $fetch('/api/session/finalize', {
+        method: 'POST',
+        body: {
+          authRequestId: authRequestId.value,
+          samlRequestId: samlRequestId.value,
+          sessionId: sessionState.value.sessionId,
+          sessionToken: sessionState.value.sessionToken,
+        },
+      })
+      upsertKnownSession(sessionState.value)
+
+      const callbackUrl = (result as any)?.callbackUrl
+      if (callbackUrl) {
+        try {
+          const urlObj = new URL(callbackUrl, window.location.origin)
+          if (urlObj.searchParams.get('error') === 'interaction_required') {
+            await loadAuthMethods()
+
+            if (availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_TOTP')) {
+              currentStep.value = 'totp'
+            } else if (availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_PASSKEY')) {
+              currentStep.value = 'passkey'
+            } else if (availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_PASSWORD')) {
+              currentStep.value = 'password'
+            } else {
+              error.value = { message: 'Further authentication is required, but no methods are available.' }
+              return navigateTo('/signedin')
+            }
+            return
+          }
+        } catch (e) {}
+        navigateTo(callbackUrl, { external: true })
+      } else {
+        return navigateTo('/signedin')
+      }
+    } catch (err: any) {
+      error.value = formatAuthError(err, 'Failed to finalize authentication.')
+      return navigateTo('/signedin')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // Called by IDP pages (process.vue, complete-registration.vue) after they
+  // have created/set the session. Loads auth methods and routes to the correct
+  // MFA step, or finalizes authentication if no second factor is required.
+  async function navigateAfterIdpSession(cleanQuery: Record<string, any>) {
+    await loadAuthMethods(null, { force: true })
+
+    const hasTotp    = availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_TOTP')
+    const hasU2F     = availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_U2F')
+    const hasPasskey = availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_PASSKEY')
+
+    if (hasTotp || hasU2F) {
+      currentStep.value = 'totp'
+      return navigateTo({ path: '/login', query: cleanQuery })
+    }
+    if (hasPasskey) {
+      currentStep.value = 'passkey'
+      return navigateTo({ path: '/login', query: cleanQuery })
+    }
+    await finalizeAuthentication()
+  }
+
+  function selectMethod(method: AuthStep) {
+    error.value = null
+    currentStep.value = method
+  }
+
+  function goBack() {
+    error.value = null
+    if (currentStep.value === 'method-select') {
+      currentStep.value = 'username'
+      sessionState.value = null
+      sessionCookie.value = null
+    } else if (currentStep.value === 'password' || currentStep.value === 'passkey') {
+      const hasMultipleMethods = availableMethods.value.length > 1
+      currentStep.value = hasMultipleMethods ? 'method-select' : 'username'
+      if (currentStep.value === 'username') {
+        sessionState.value = null
+        sessionCookie.value = null
+      }
+    } else if (currentStep.value === 'totp') {
+      currentStep.value = 'password'
+    }
+  }
+
+  function reset() {
+    sessionState.value = null
+    sessionCookie.value = null
+    currentStep.value = 'username'
+    error.value = null
+    authRequestId.value = null
+    samlRequestId.value = null
+    loading.value = false
+    availableMethods.value = []
+    passkeyChallenge.value = null
+  }
+
+  return {
+    currentStep,
+    error,
+    loading,
+    authRequestId,
+    samlRequestId,
+    availableMethods,
+    passkeyChallenge,
+    prefilledUsername,
+    parseAuthRequest,
+    checkUsername,
+    verifyPassword,
+    verifyTotp,
+    requestPasskeyChallenge,
+    verifyPasskey,
+    finalizeAuthentication,
+    navigateAfterIdpSession,
+    selectMethod,
+    goBack,
+    reset,
+  }
+}

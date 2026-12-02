@@ -1,0 +1,25 @@
+{
+  "name": "butterlogin",
+  "type": "module",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@connectrpc/connect": "^2.1.2",
+    "@connectrpc/connect-node": "^2.1.2",
+    "@zitadel/client": "^1.3.1",
+    "@zitadel/proto": "^1.3.1",
+    "nuxt": "^4.4.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.6"
+  }
+}
