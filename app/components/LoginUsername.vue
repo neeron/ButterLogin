@@ -42,8 +42,8 @@
 
     <div class="auth-footer">
       <p class="auth-footer__text">
-        <a href="https://github.com/NeuronButter/butterid" target="_blank" rel="noopener"
-          class="auth-footer__link">ButterID</a> for <a href="https://zitadel.com" target="_blank"
+        <a href="https://github.com/neeron/ButterLogin" target="_blank" rel="noopener"
+          class="auth-footer__link">ButterLogin</a> for <a href="https://zitadel.com" target="_blank"
           rel="noopener" class="auth-footer__link">Zitadel</a>.
       </p>
     </div>
