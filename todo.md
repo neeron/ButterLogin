@@ -6,18 +6,6 @@ along with the policy/settings gates that control whether each flow should be sh
 
 ---
 
-## What ButterLogin Already Has
-
-| Flow | Route |
-| --- | --- |
-| Username entry → password / passkey / TOTP + account picker | `/login` (state-machine in `useAuth`) |
-| Signed-in account management (passkeys, linked IDPs) | `/signedin` |
-| Password change (user-initiated) | `/password/change` |
-| OIDC-initiated logout + redirect | `/logout`, `/logout/done` |
-| IDP (OAuth2/OIDC provider) login & registration | `/login`, `/idp/[provider]/*` |
-
----
-
 ## Flows to Implement
 
 ### 1. User Registration
@@ -53,36 +41,7 @@ IDP-only registration is still shown when `allowExternalIdp === true` even if `a
 
 ---
 
-### 3. Password Reset (Forgot Password)
-
-The reset flow has two steps: requesting the reset and then setting the new password.
-
-#### 3a. Request Reset
-
-**Reference route:** `/password` (visited without an active authenticated session, with just `loginName`)  
-**Policy gate:** `loginSettings.allowLocalAuthentication === true` (i.e. passwords are enabled)
-
-#### What it does
-1. Shows a "Reset password" button / triggers sending a reset code.
-2. Calls `UserService.PasswordReset` (v2: `POST /v2/users/{userId}/password/reset`) → sends email with code.
-3. Informs user to check email.
-
-#### 3b. Set New Password
-
-**Reference route:** `/password/set`  
-**Policy gate:** `getPasswordComplexitySettings` used to enforce rules
-
-#### What it does
-1. User arrives with `?loginName=...&code=...&userId=...` from the reset email.
-2. Reads `getPasswordComplexitySettings` to show complexity requirements.
-3. Calls `UserService.SetPassword` (v2: `POST /v2/users/{userId}/password`) with `verificationCode`.
-4. On success → redirects back to `/login`.
-
-**Query params:** `userId`, `loginName`, `code`, `organization`, `requestId`, `initial` (`"true"` suppresses the code input for initial password setup flows)
-
----
-
-### 4. MFA Setup Prompt (Forced)
+### 3. MFA Setup Prompt (Forced)
 
 **Reference route:** `/mfa/set`  
 **Policy gate:** `loginSettings.forceMfa === true` OR `loginSettings.forceMfaLocalOnly === true` — Zitadel returns an `interaction_required` error when finalizing the session if MFA isn't set up.
@@ -100,7 +59,7 @@ The reset flow has two steps: requesting the reset and then setting the new pass
 
 ---
 
-### 5. TOTP (Authenticator App) Setup
+### 4. TOTP (Authenticator App) Setup
 
 **Reference route:** `/otp/time-based/set` (param: `method=time-based`)  
 Also covers SMS OTP at `/otp/sms/set` and Email OTP at `/otp/email/set`  
@@ -118,7 +77,7 @@ Also covers SMS OTP at `/otp/sms/set` and Email OTP at `/otp/email/set`
 
 ---
 
-### 6. OTP SMS / Email Verification (Login Second Factor)
+### 5. OTP SMS / Email Verification (Login Second Factor)
 
 **Reference route:** `/otp/[method]` where method is `sms` or `email`  
 **Policy gate:** User has OTP SMS or email configured as a second factor
@@ -133,7 +92,7 @@ Also covers SMS OTP at `/otp/sms/set` and Email OTP at `/otp/email/set`
 
 ---
 
-### 7. U2F / Security Key (Hardware Key) Login
+### 6. U2F / Security Key (Hardware Key) Login
 
 **Reference route:** `/u2f`  
 **Policy gate:** `loginSettings.secondFactors` includes `SecondFactorType.U2F`  
@@ -150,7 +109,7 @@ The reference reuses the same `LoginPasskey` component but with `userVerificatio
 
 ---
 
-### 8. U2F / Security Key Setup
+### 7. U2F / Security Key Setup
 
 **Reference route:** `/u2f/set`  
 **Policy gate:** `loginSettings.secondFactors` includes `SecondFactorType.U2F`
@@ -163,7 +122,7 @@ The reference reuses the same `LoginPasskey` component but with `userVerificatio
 
 ---
 
-### 9. Choose MFA Method to Verify (MFA Picker)
+### 8. Choose MFA Method to Verify (MFA Picker)
 
 **Reference route:** `/mfa`  
 **Policy gate:** User has multiple second factors configured; triggered when Zitadel indicates MFA is required.
@@ -177,7 +136,7 @@ The reference reuses the same `LoginPasskey` component but with `userVerificatio
 
 ---
 
-### 10. Choose Authenticator to Set Up (First-Factor Setup)
+### 9. Choose Authenticator to Set Up (First-Factor Setup)
 
 **Reference route:** `/authenticator/set`  
 **Policy gate:** Triggered post-registration or on invite when no authenticator is configured yet. Shows options based on `loginSettings`.
@@ -194,7 +153,7 @@ The reference reuses the same `LoginPasskey` component but with `userVerificatio
 
 ---
 
-### 11. Device Authorization Flow (OAuth 2.0 Device Code)
+### 10. Device Authorization Flow (OAuth 2.0 Device Code)
 
 **Reference routes:** `/device` → `/device/consent` → `/signedin`  
 **Policy gate:** Client application has device authorization enabled in Zitadel console.
@@ -214,10 +173,7 @@ The following Zitadel settings APIs control feature availability. ButterLogin sh
 
 | Setting | API | Key fields | Status |
 | --- | --- | --- | --- |
-| Login Policy | `SettingsService.GetLoginSettings` | `allowRegister`, `allowLocalAuthentication`, `allowExternalIdp`, `forceMfa`, `forceMfaLocalOnly`, `secondFactors`, `passkeysType`, `ignoreUnknownUsernames`, `defaultRedirectUri` | Not yet wired |
-| Password Complexity | `SettingsService.GetPasswordComplexitySettings` | `minLength`, `hasUppercase`, `hasLowercase`, `hasNumber`, `hasSymbol` | Not yet wired |
 | Legal & Support | `SettingsService.GetLegalAndSupportSettings` | `tosLink`, `privacyPolicyLink` — required for registration | Not yet wired |
-| Active IDPs | `SettingsService.GetActiveIdentityProviders` | list of configured IdP options | Implemented (`server/utils/zitadel/idp.ts`) |
 
 ---
 
@@ -225,7 +181,6 @@ The following Zitadel settings APIs control feature availability. ButterLogin sh
 
 | Priority | Flow | Complexity |
 | --- | --- | --- |
-| 🔴 High | Password reset (`/password` + `/password/set`) | Medium |
 | 🟡 Medium | Email verification (`/verify`) | Medium |
 | 🟡 Medium | User registration (`/register`) | Medium-High |
 | 🟡 Medium | MFA setup prompt (`/mfa/set`) | Medium |

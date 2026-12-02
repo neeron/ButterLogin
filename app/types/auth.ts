@@ -50,3 +50,24 @@ export interface AuthError {
   message: string
   code?: string
 }
+
+export interface LoginSettings {
+  allowUsernamePassword?: boolean
+  allowRegister?: boolean
+  allowExternalIdp?: boolean
+  forceMfa?: boolean
+  forceMfaLocalOnly?: boolean
+  hidePasswordReset?: boolean
+  ignoreUnknownUsernames?: boolean
+  passkeysType?: string | number
+  secondFactors?: Array<string | number>
+  defaultRedirectUri?: string
+}
+
+export interface PasswordComplexitySettings {
+  minLength: number
+  requiresUppercase: boolean
+  requiresLowercase: boolean
+  requiresNumber: boolean
+  requiresSymbol: boolean
+}

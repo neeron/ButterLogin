@@ -1,4 +1,4 @@
-import type { AuthStep, KnownSession } from '~/types/auth'
+import type { AuthStep, KnownSession, LoginSettings } from '~/types/auth'
 import { formatAuthError } from '~/utils/error'
 
 export function useAuthFlow() {
@@ -8,11 +8,31 @@ export function useAuthFlow() {
   const availableMethods = useState<string[]>('auth-methods', () => [])
   const passkeyChallenge = useState<any>('auth-passkey-challenge', () => null)
   const prefilledUsername = useState<string>('auth-prefilled-username', () => '')
+  const loginSettings = useState<LoginSettings | null>('auth-login-settings', () => null)
+  const loginSettingsLoaded = useState<boolean>('auth-login-settings-loaded', () => false)
   
   const authRequestId = useState<string | null>('auth-request-id', () => null)
   const samlRequestId = useState<string | null>('saml-request-id', () => null)
 
   const { sessionState, sessionCookie, upsertKnownSession, knownSessionsCookie, removeKnownSession, invalidateKnownSession } = useSession()
+
+  async function fetchLoginSettings({ force = false } = {}) {
+    if (loginSettingsLoaded.value && !force) return loginSettings.value
+    try {
+      const route = useRoute()
+      const params: Record<string, string> = {}
+      const reqId = (route.query.authRequest as string) || authRequestId.value
+      if (reqId) params.authRequest = reqId
+      if (route.query.organization) params.organization = route.query.organization as string
+
+      const res = await $fetch('/api/settings/login', { params }) as any
+      loginSettings.value = res?.settings || null
+      loginSettingsLoaded.value = true
+    } catch (e) {
+      console.error('Failed to fetch login settings', e)
+    }
+    return loginSettings.value
+  }
 
   // Fetch and cache auth methods for a user. Pass an explicit userId or falls
   // back to the current session user. Skips the request when methods are
@@ -34,6 +54,9 @@ export function useAuthFlow() {
     const route = useRoute()
     if (route.query.authRequest) authRequestId.value = route.query.authRequest as string
     if (route.query.samlRequest) samlRequestId.value = route.query.samlRequest as string
+    if (typeof route.query.loginName === 'string' && route.query.loginName) {
+      prefilledUsername.value = route.query.loginName
+    }
 
     const isExplicitPrompt = route.query.prompt === 'select_account' || route.query.prompt === 'login'
     
@@ -433,6 +456,8 @@ export function useAuthFlow() {
     availableMethods,
     passkeyChallenge,
     prefilledUsername,
+    loginSettings,
+    fetchLoginSettings,
     parseAuthRequest,
     selectKnownSession,
     checkUsername,
