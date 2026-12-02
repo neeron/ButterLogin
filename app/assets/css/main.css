@@ -4,6 +4,42 @@
    =================================== */
 
 /* ========================
+   Self-hosted Fonts
+   ======================== */
+
+@font-face {
+  font-family: 'Nimbus Sans L';
+  src: url('../fonts/NimbusSanL-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nimbus Sans L';
+  src: url('../fonts/NimbusSanL-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nimbus Sans L';
+  src: url('../fonts/NimbusSanL-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nimbus Sans L';
+  src: url('../fonts/NimbusSanL-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ========================
    Design Tokens
    ======================== */
 
@@ -22,7 +58,7 @@
   --color-error: #ff9600;
   --color-warning: #ff9600;
 
-  --font-sans: 'NimbusSanLReg', 'Nimbus Sans L', Helvetica, Arial, sans-serif;
+  --font-sans: 'Nimbus Sans L', Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'Courier New', monospace;
 
   --text-xs: 0.75rem;
