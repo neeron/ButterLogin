@@ -1,0 +1,38 @@
+[tools]
+node = "22"
+pnpm = "10"
+
+[env]
+_.file = ".env"
+
+[tasks.install]
+description = "Install dependencies with pnpm"
+run = "pnpm install"
+
+[tasks.dev]
+description = "Start Nuxt development server"
+run = "pnpm dev"
+
+[tasks.build]
+description = "Build Nuxt application for production"
+run = "pnpm build"
+
+[tasks.preview]
+description = "Preview production build locally"
+run = "pnpm preview"
+
+[tasks.start]
+description = "Run built production server"
+run = "node .output/server/index.mjs"
+
+[tasks.prepare]
+description = "Prepare Nuxt types and .nuxt directory"
+run = "pnpm exec nuxt prepare"
+
+[tasks.typecheck]
+description = "Run TypeScript type checking via Nuxt"
+run = "pnpm exec nuxt typecheck"
+
+[tasks.clean]
+description = "Remove Nuxt build and cache artifacts"
+run = "rm -rf .nuxt .output .nitro .cache dist"
