@@ -64,7 +64,7 @@ Prebuilt multi-arch (`linux/amd64`, `linux/arm64`) images are published to GitHu
 - `ghcr.io/neeron/butterlogin:dev` — built from pull requests
 
 ```bash
-docker pull ghcr.io/neeron/butterlogin:main
+podman pull ghcr.io/neeron/butterlogin:main
 ```
 
 ## Build
