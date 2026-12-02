@@ -1,4 +1,4 @@
-import type { AuthStep } from '~/types/auth'
+import type { AuthStep, KnownSession } from '~/types/auth'
 import { formatAuthError } from '~/utils/error'
 
 export function useAuthFlow() {
@@ -87,6 +87,69 @@ export function useAuthFlow() {
       }
     } else if (knownSessionsCookie.value && knownSessionsCookie.value.length > 0) {
       currentStep.value = 'account-picker'
+    }
+  }
+
+  async function selectKnownSession(session: KnownSession) {
+    if (loading.value) return
+    error.value = null
+
+    if (!session.sessionToken) {
+      prefilledUsername.value = session.loginName
+      currentStep.value = 'username'
+      return
+    }
+
+    loading.value = true
+    try {
+      if (sessionState.value?.sessionId !== session.sessionId) {
+        sessionCookie.value = { sessionId: session.sessionId, sessionToken: session.sessionToken }
+        sessionState.value = null
+        availableMethods.value = []
+
+        try {
+          const res = await $fetch('/api/session/current', {
+            method: 'POST',
+            body: {
+              sessionId: session.sessionId,
+              sessionToken: session.sessionToken,
+            },
+          }) as any
+
+          sessionState.value = {
+            sessionId: session.sessionId,
+            sessionToken: session.sessionToken,
+            loginName: res.session?.factors?.user?.loginName || session.loginName || '',
+            userId: res.session?.factors?.user?.id,
+            displayName: res.session?.factors?.user?.displayName || session.displayName || '',
+            factors: res.session?.factors,
+          }
+        } catch (err: any) {
+          sessionCookie.value = null
+          sessionState.value = null
+
+          if (
+            err?.statusCode === 401 ||
+            err?.statusCode === 404 ||
+            err?.statusMessage === 'Not Found' ||
+            err?.data?.message?.includes('not_found') ||
+            err?.data?.message?.includes('QUERY-SFeaa')
+          ) {
+            invalidateKnownSession(session.sessionId)
+            prefilledUsername.value = session.loginName
+            error.value = { message: 'Your session has expired. Please reauthenticate.' }
+            currentStep.value = 'username'
+            return
+          }
+
+          error.value = formatAuthError(err, 'Failed to restore session. Please sign in again.')
+          return
+        }
+      }
+
+      await finalizeAuthentication()
+    } finally {
+      loading.value = false
     }
   }
 
@@ -371,6 +434,7 @@ export function useAuthFlow() {
     passkeyChallenge,
     prefilledUsername,
     parseAuthRequest,
+    selectKnownSession,
     checkUsername,
     verifyPassword,
     verifyTotp,

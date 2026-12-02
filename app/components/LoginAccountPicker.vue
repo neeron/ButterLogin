@@ -6,30 +6,40 @@
     </div>
 
     <div class="accounts-list">
-      <button 
+      <div
         v-for="(session, index) in knownSessionsCookie"
         :key="session.sessionId"
         class="account-item"
+        :class="{ 'account-item--disabled': loading }"
         :style="index > 0 ? 'border-top: 1px solid var(--color-border);' : ''"
-        @click="selectAccount(session)"
       >
-        <div class="account-item__avatar">
-          <svg v-if="!session.avatarUrl" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          <img v-else :src="session.avatarUrl" alt="Avatar" class="avatar-img" />
-        </div>
-        <div class="account-item__info">
-          <span class="account-item__name">{{ session.displayName || session.loginName }}</span>
-          <span class="account-item__email" v-if="session.displayName">{{ session.loginName }}</span>
-          <span class="account-item__status" v-if="!session.sessionToken" style="font-size: var(--text-xs); color: var(--color-error); margin-top: 2px;">Signed out</span>
-        </div>
+        <button
+          type="button"
+          class="account-item__main"
+          :disabled="loading"
+          @click="selectAccount(session)"
+        >
+          <div class="account-item__avatar">
+            <svg v-if="!session.avatarUrl" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <img v-else :src="session.avatarUrl" alt="Avatar" class="avatar-img" />
+          </div>
+          <div class="account-item__info">
+            <span class="account-item__name">{{ session.displayName || session.loginName }}</span>
+            <span class="account-item__email" v-if="session.displayName">{{ session.loginName }}</span>
+            <span class="account-item__status" v-if="!session.sessionToken" style="font-size: var(--text-xs); color: var(--color-error); margin-top: 2px;">Signed out</span>
+          </div>
+        </button>
         <div class="account-item__actions">
-          <button 
-            v-if="session.sessionToken"
-            class="btn-icon" 
-            @click.stop="signOutAccount(session.sessionId, session.sessionToken)" 
+          <span v-if="loading && selectingSessionId === session.sessionId" class="spinner spinner--sm"></span>
+          <button
+            v-else-if="session.sessionToken"
+            type="button"
+            class="btn-icon"
+            :disabled="loading"
+            @click="signOutAccount(session.sessionId, session.sessionToken)"
             title="Sign out"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
@@ -38,10 +48,12 @@
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
           </button>
-          <button 
+          <button
             v-else
-            class="btn-icon" 
-            @click.stop="removeAccount(session.sessionId)" 
+            type="button"
+            class="btn-icon"
+            :disabled="loading"
+            @click="removeAccount(session.sessionId)"
             title="Remove account"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
@@ -50,10 +62,12 @@
             </svg>
           </button>
         </div>
-      </button>
+      </div>
 
-      <button 
+      <button
+        type="button"
         class="account-item add-account-item"
+        :disabled="loading"
         @click="addAnotherAccount"
         :style="knownSessionsCookie && knownSessionsCookie.length > 0 ? 'border-top: 1px solid var(--color-border);' : ''"
       >
@@ -76,19 +90,17 @@
 <script setup lang="ts">
 import type { KnownSession } from '~/types/auth'
 
-const { sessionState, sessionCookie, knownSessionsCookie, finalizeAuthentication, currentStep, parseAuthRequest, invalidateKnownSession, removeKnownSession, prefilledUsername } = useAuth()
+const { sessionState, knownSessionsCookie, currentStep, loading, selectKnownSession, invalidateKnownSession, removeKnownSession } = useAuth()
 const appName = 'the application' // Ideally, we fetch this from Zitadel settings
+const selectingSessionId = ref<string | null>(null)
 
 async function selectAccount(session: KnownSession) {
-  if (sessionState.value?.sessionId === session.sessionId) {
-    await finalizeAuthentication()
-  } else if (!session.sessionToken) {
-    prefilledUsername.value = session.loginName
-    currentStep.value = 'username'
-  } else {
-    sessionCookie.value = { sessionId: session.sessionId, sessionToken: session.sessionToken }
-    sessionState.value = null
-    await parseAuthRequest()
+  if (loading.value) return
+  selectingSessionId.value = session.sessionId
+  try {
+    await selectKnownSession(session)
+  } finally {
+    selectingSessionId.value = null
   }
 }
 
@@ -129,16 +141,44 @@ function addAnotherAccount() {
   display: flex;
   align-items: center;
   width: 100%;
+  background: transparent;
+  border: none;
+  transition: background-color var(--transition-fast), opacity var(--transition-fast);
+  text-align: left;
+}
+
+.account-item--disabled {
+  opacity: 0.6;
+}
+
+.add-account-item {
+  padding: var(--space-4) var(--space-4);
+  cursor: pointer;
+}
+
+.add-account-item:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.account-item:hover:not(.account-item--disabled) {
+  background-color: var(--color-bg-secondary);
+}
+
+.account-item__main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
   padding: var(--space-4) var(--space-4);
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
   text-align: left;
 }
 
-.account-item:hover {
-  background-color: var(--color-bg-secondary);
+.account-item__main:disabled {
+  cursor: wait;
 }
 
 .account-item__avatar {
@@ -208,7 +248,7 @@ function addAnotherAccount() {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-left: var(--space-4);
+  padding-right: var(--space-4);
 }
 
 .btn-icon {
