@@ -14,7 +14,15 @@ export function useAuthFlow() {
   const authRequestId = useState<string | null>('auth-request-id', () => null)
   const samlRequestId = useState<string | null>('saml-request-id', () => null)
 
-  const { sessionState, sessionCookie, upsertKnownSession, knownSessionsCookie, removeKnownSession, invalidateKnownSession } = useSession()
+  const { sessionState, sessionCookie, hasVerifiedAuthFactor, upsertKnownSession, knownSessionsCookie, removeKnownSession, invalidateKnownSession } = useSession()
+
+  function clearPendingSession() {
+    const pendingId = sessionState.value?.sessionId
+    sessionState.value = null
+    if (pendingId && sessionCookie.value?.sessionId === pendingId) {
+      sessionCookie.value = null
+    }
+  }
 
   async function fetchLoginSettings({ force = false } = {}) {
     if (loginSettingsLoaded.value && !force) return loginSettings.value
@@ -65,6 +73,15 @@ export function useAuthFlow() {
       return
     }
 
+    if (route.query.prompt === 'login') {
+      currentStep.value = 'username'
+      return
+    }
+
+    if (sessionState.value && !hasVerifiedAuthFactor(sessionState.value.factors)) {
+      clearPendingSession()
+    }
+
     // If we have a session cookie but no active session, try to restore it
     if (sessionCookie.value && !sessionState.value) {
       try {
@@ -76,13 +93,18 @@ export function useAuthFlow() {
           }
         })
         const res = result as any
-        sessionState.value = {
-          sessionId: sessionCookie.value!.sessionId,
-          sessionToken: sessionCookie.value!.sessionToken,
-          loginName: res.session?.factors?.user?.loginName || '',
-          userId: res.session?.factors?.user?.id,
-          displayName: res.session?.factors?.user?.displayName || '',
-          factors: res.session?.factors,
+        if (hasVerifiedAuthFactor(res.session?.factors)) {
+          sessionState.value = {
+            sessionId: sessionCookie.value!.sessionId,
+            sessionToken: sessionCookie.value!.sessionToken,
+            loginName: res.session?.factors?.user?.loginName || '',
+            userId: res.session?.factors?.user?.id,
+            displayName: res.session?.factors?.user?.displayName || '',
+            factors: res.session?.factors,
+          }
+        } else {
+          sessionCookie.value = null
+          sessionState.value = null
         }
       } catch (err: any) {
         const failedSessionId = sessionCookie.value?.sessionId
@@ -103,6 +125,7 @@ export function useAuthFlow() {
     }
 
     if (sessionState.value) {
+      upsertKnownSession(sessionState.value)
       if (authRequestId.value || samlRequestId.value || route.query.prompt === 'select_account') {
         currentStep.value = 'account-picker'
       } else {
@@ -110,6 +133,8 @@ export function useAuthFlow() {
       }
     } else if (knownSessionsCookie.value && knownSessionsCookie.value.length > 0) {
       currentStep.value = 'account-picker'
+    } else {
+      currentStep.value = 'username'
     }
   }
 
@@ -138,6 +163,15 @@ export function useAuthFlow() {
               sessionToken: session.sessionToken,
             },
           }) as any
+
+          if (!hasVerifiedAuthFactor(res.session?.factors)) {
+            sessionCookie.value = null
+            sessionState.value = null
+            invalidateKnownSession(session.sessionId)
+            prefilledUsername.value = session.loginName
+            currentStep.value = 'username'
+            return
+          }
 
           sessionState.value = {
             sessionId: session.sessionId,
@@ -194,9 +228,11 @@ export function useAuthFlow() {
         displayName: res.session?.factors?.user?.displayName || loginName,
         factors: res.session?.factors,
       }
-      sessionCookie.value = { 
-        sessionId: res.sessionId, 
-        sessionToken: res.sessionToken 
+      if (hasVerifiedAuthFactor(sessionState.value.factors)) {
+        sessionCookie.value = {
+          sessionId: res.sessionId,
+          sessionToken: res.sessionToken,
+        }
       }
 
       await loadAuthMethods(sessionState.value?.factors?.user?.id, { force: true })
@@ -240,14 +276,18 @@ export function useAuthFlow() {
       })
 
       sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
-      sessionState.value.factors = (result as any).session?.factors || sessionState.value.factors
-      if (sessionCookie.value) {
-        sessionCookie.value = { ...sessionCookie.value, sessionToken: sessionState.value.sessionToken }
+      sessionState.value.factors = (result as any).session?.factors || {
+        ...sessionState.value.factors,
+        password: { verifiedAt: new Date().toISOString() },
       }
 
       if (availableMethods.value.includes('AUTHENTICATION_METHOD_TYPE_TOTP')) {
         currentStep.value = 'totp'
       } else {
+        sessionCookie.value = {
+          sessionId: sessionState.value.sessionId,
+          sessionToken: sessionState.value.sessionToken,
+        }
         await finalizeAuthentication()
       }
     } catch (err: any) {
@@ -272,9 +312,13 @@ export function useAuthFlow() {
       })
 
       sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
-      sessionState.value.factors = (result as any).session?.factors || sessionState.value.factors
-      if (sessionCookie.value) {
-        sessionCookie.value = { ...sessionCookie.value, sessionToken: sessionState.value.sessionToken }
+      sessionState.value.factors = (result as any).session?.factors || {
+        ...sessionState.value.factors,
+        totp: { verifiedAt: new Date().toISOString() },
+      }
+      sessionCookie.value = {
+        sessionId: sessionState.value.sessionId,
+        sessionToken: sessionState.value.sessionToken,
       }
 
       await finalizeAuthentication()
@@ -327,7 +371,10 @@ export function useAuthFlow() {
       })
 
       sessionState.value.sessionToken = (result as any).sessionToken || sessionState.value.sessionToken
-      sessionState.value.factors = (result as any).session?.factors || sessionState.value.factors
+      sessionState.value.factors = (result as any).session?.factors || {
+        ...sessionState.value.factors,
+        webAuthN: { verifiedAt: new Date().toISOString(), userVerified: true },
+      }
       sessionCookie.value = { sessionId: sessionState.value.sessionId, sessionToken: sessionState.value.sessionToken }
 
       await finalizeAuthentication()
@@ -341,7 +388,13 @@ export function useAuthFlow() {
   async function finalizeAuthentication() {
     if (!sessionState.value) return
 
+    sessionCookie.value = {
+      sessionId: sessionState.value.sessionId,
+      sessionToken: sessionState.value.sessionToken,
+    }
+
     if (!authRequestId.value && !samlRequestId.value) {
+      upsertKnownSession(sessionState.value)
       return navigateTo('/signedin')
     }
 
@@ -357,7 +410,6 @@ export function useAuthFlow() {
           sessionToken: sessionState.value.sessionToken,
         },
       })
-      upsertKnownSession(sessionState.value)
 
       const callbackUrl = (result as any)?.callbackUrl
       if (callbackUrl) {
@@ -379,8 +431,10 @@ export function useAuthFlow() {
             return
           }
         } catch (e) {}
+        upsertKnownSession(sessionState.value)
         navigateTo(callbackUrl, { external: true })
       } else {
+        upsertKnownSession(sessionState.value)
         return navigateTo('/signedin')
       }
     } catch (err: any) {
@@ -421,14 +475,12 @@ export function useAuthFlow() {
     error.value = null
     if (currentStep.value === 'method-select') {
       currentStep.value = 'username'
-      sessionState.value = null
-      sessionCookie.value = null
+      clearPendingSession()
     } else if (currentStep.value === 'password' || currentStep.value === 'passkey') {
       const hasMultipleMethods = availableMethods.value.length > 1
       currentStep.value = hasMultipleMethods ? 'method-select' : 'username'
       if (currentStep.value === 'username') {
-        sessionState.value = null
-        sessionCookie.value = null
+        clearPendingSession()
       }
     } else if (currentStep.value === 'totp') {
       currentStep.value = 'password'

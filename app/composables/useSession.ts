@@ -1,4 +1,16 @@
-import type { SessionState } from '~/types/auth'
+import type { SessionFactors, SessionState } from '~/types/auth'
+
+/** Returns true when the session has at least one verified authentication factor beyond user identity. */
+export function hasVerifiedAuthFactor(factors?: SessionFactors | null): boolean {
+  return Boolean(
+    factors?.password ||
+    factors?.webAuthN ||
+    factors?.intent ||
+    factors?.totp ||
+    factors?.otpSms ||
+    factors?.otpEmail
+  )
+}
 
 export function useSession() {
   const sessionState = useState<SessionState | null>('auth-session', () => null)
@@ -41,6 +53,7 @@ export function useSession() {
     sessionState,
     sessionCookie,
     knownSessionsCookie,
+    hasVerifiedAuthFactor,
     upsertKnownSession,
     removeKnownSession,
     invalidateKnownSession

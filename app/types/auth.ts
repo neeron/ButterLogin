@@ -21,6 +21,7 @@ export interface SessionFactors {
     id: string
     loginName: string
     displayName: string
+    avatarUrl?: string
   }
   password?: {
     verifiedAt: string
@@ -33,6 +34,12 @@ export interface SessionFactors {
     verifiedAt: string
   }
   intent?: {
+    verifiedAt: string
+  }
+  otpSms?: {
+    verifiedAt: string
+  }
+  otpEmail?: {
     verifiedAt: string
   }
 }

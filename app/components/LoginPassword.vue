@@ -108,8 +108,10 @@ function goToPasswordReset() {
   }
 
   // Clear unauthenticated partial session so returning to /login starts cleanly
+  if (sessionCookie.value?.sessionId === sessionState.value?.sessionId) {
+    sessionCookie.value = null
+  }
   sessionState.value = null
-  sessionCookie.value = null
   currentStep.value = 'username'
   prefilledUsername.value = loginName
 

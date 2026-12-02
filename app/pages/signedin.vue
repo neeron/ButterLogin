@@ -80,7 +80,7 @@ useHead({
   title: 'Signed In — ButterLogin',
 })
 
-const { sessionState, sessionCookie, reset, activeIdps, fetchActiveIdps, removeKnownSession, upsertKnownSession } = useAuth()
+const { sessionState, sessionCookie, hasVerifiedAuthFactor, reset, activeIdps, fetchActiveIdps, removeKnownSession, upsertKnownSession } = useAuth()
 const factors = computed(() => sessionState.value?.factors)
 const linkedIdps = ref<any[]>([])
 const userData = ref<any>(null)
@@ -104,6 +104,14 @@ onMounted(async () => {
         body: { sessionId, sessionToken }
       }) as any
       
+      if (!hasVerifiedAuthFactor(res.session?.factors)) {
+        sessionState.value = null
+        if (sessionCookie.value?.sessionId === sessionId) {
+          sessionCookie.value = null
+        }
+        return navigateTo('/login')
+      }
+
       if (!sessionState.value) {
         sessionState.value = {
           sessionId,
@@ -116,6 +124,7 @@ onMounted(async () => {
         upsertKnownSession(sessionState.value)
       } else if (res.session) {
         sessionState.value.factors = res.session.factors
+        upsertKnownSession(sessionState.value)
       }
       
       if (res.linkedIdps) {

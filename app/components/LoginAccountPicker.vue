@@ -90,7 +90,7 @@
 <script setup lang="ts">
 import type { KnownSession } from '~/types/auth'
 
-const { sessionState, knownSessionsCookie, currentStep, loading, selectKnownSession, invalidateKnownSession, removeKnownSession } = useAuth()
+const { sessionState, sessionCookie, knownSessionsCookie, currentStep, loading, selectKnownSession, invalidateKnownSession, removeKnownSession } = useAuth()
 const appName = 'the application' // Ideally, we fetch this from Zitadel settings
 const selectingSessionId = ref<string | null>(null)
 
@@ -113,11 +113,26 @@ async function signOutAccount(sessionId: string, sessionToken: string) {
   } catch {
     // Ignore error
   }
+  if (sessionState.value?.sessionId === sessionId) {
+    sessionState.value = null
+  }
+  if (sessionCookie.value?.sessionId === sessionId) {
+    sessionCookie.value = null
+  }
   invalidateKnownSession(sessionId)
 }
 
 function removeAccount(sessionId: string) {
+  if (sessionState.value?.sessionId === sessionId) {
+    sessionState.value = null
+  }
+  if (sessionCookie.value?.sessionId === sessionId) {
+    sessionCookie.value = null
+  }
   removeKnownSession(sessionId)
+  if (!knownSessionsCookie.value || knownSessionsCookie.value.length === 0) {
+    currentStep.value = 'username'
+  }
 }
 
 function addAnotherAccount() {
