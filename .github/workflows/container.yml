@@ -1,0 +1,121 @@
+name: Build and Publish Container
+
+on:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - published
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: neeron/butterlogin
+
+jobs:
+  build-and-publish:
+    name: Build and Publish Container
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine push eligibility
+        id: push_config
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]] && [[ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: steps.push_config.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          flavor: |
+            latest=false
+          tags: |
+            type=raw,value=main,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+            type=raw,value=dev,enable=${{ github.event_name == 'pull_request' }}
+            type=semver,pattern={{raw}},enable=${{ github.event_name == 'release' }}
+            type=semver,pattern={{version}},enable=${{ github.event_name == 'release' }}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ github.event_name == 'release' }}
+            type=semver,pattern={{major}},enable=${{ github.event_name == 'release' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+
+      - name: Build and push container image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.push_config.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Write build summary
+        shell: bash
+        env:
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PUSHED: ${{ steps.push_config.outputs.push }}
+        run: |
+          {
+            echo "## Container Build & Publish Summary"
+            echo ""
+            if [[ "$PUSHED" == "true" ]]; then
+              echo "**Registry Image:** \`${IMAGE_REF}\`"
+              echo "**Digest:** \`${DIGEST}\`"
+              echo "**Immutable Reference:** \`${IMAGE_REF}@${DIGEST}\`"
+              echo ""
+              echo "### Published Tags"
+              echo ""
+              echo "| Tag | Pull Command |"
+              echo "| --- | --- |"
+              while IFS= read -r tag; do
+                [[ -z "$tag" ]] && continue
+                echo "| \`${tag}\` | \`docker pull ${tag}\` |"
+              done <<< "$TAGS"
+              echo ""
+              echo "### Pull by Digest"
+              echo ""
+              echo '```bash'
+              echo "docker pull ${IMAGE_REF}@${DIGEST}"
+              echo "# or with podman:"
+              echo "podman pull ${IMAGE_REF}@${DIGEST}"
+              echo '```'
+            else
+              echo "Container image built successfully for pull request verification."
+              echo ""
+              echo "> **Note:** Publishing to \`${IMAGE_REF}:dev\` was skipped because this pull request originates from a fork."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

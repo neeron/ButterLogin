@@ -55,11 +55,22 @@ Better instructions coming later.
 - See [todo.md](./todo.md) for unimplemented Zitadel login flows (registration, password reset, MFA enrollment, etc.).
 - Many others (probably)
 
+## Container Image
+
+Prebuilt multi-arch (`linux/amd64`, `linux/arm64`) images are published to GitHub Container Registry at `ghcr.io/neeron/butterlogin`:
+
+- `ghcr.io/neeron/butterlogin:latest` / `ghcr.io/neeron/butterlogin:<version>` — published from GitHub Releases (semver)
+- `ghcr.io/neeron/butterlogin:main` — built from the `main` branch
+- `ghcr.io/neeron/butterlogin:dev` — built from pull requests
+
+```bash
+docker pull ghcr.io/neeron/butterlogin:main
+```
+
 ## Build
 
 ```bash
-podman build --platform linux/amd64 -t REDACTED/zitadellogin/test:v0-62-amd64 .
-podman push REDACTED/zitadellogin/test:v0-62-amd64
+podman build --platform linux/amd64 -t ghcr.io/neeron/butterlogin:dev .
 ```
 
 ## License
