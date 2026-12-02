@@ -38,14 +38,47 @@
         <span v-if="loading" class="spinner"></span>
         <span v-else class="btn__text">Sign in</span>
       </button>
+
+      <div v-if="canResetPassword" class="form-action-link">
+        <button
+          id="btn-forgot-password"
+          type="button"
+          class="btn btn--ghost"
+          :disabled="loading"
+          @click="goToPasswordReset"
+        >
+          Forgot password?
+        </button>
+      </div>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-const { verifyPassword, loading, sessionState, goBack } = useAuth()
+const {
+  verifyPassword,
+  loading,
+  sessionState,
+  sessionCookie,
+  currentStep,
+  prefilledUsername,
+  authRequestId,
+  samlRequestId,
+  loginSettings,
+  fetchLoginSettings,
+  goBack,
+} = useAuth()
+const route = useRoute()
 const password = ref('')
 const showPassword = ref(false)
+
+onMounted(() => {
+  fetchLoginSettings()
+})
+
+const canResetPassword = computed(() => {
+  return loginSettings.value?.allowUsernamePassword !== false && loginSettings.value?.hidePasswordReset !== true
+})
 
 const displayName = computed(() => sessionState.value?.displayName || sessionState.value?.loginName || '')
 const initials = computed(() => {
@@ -59,5 +92,27 @@ async function handleSubmit() {
   if (password.value) {
     await verifyPassword(password.value)
   }
+}
+
+function goToPasswordReset() {
+  const loginName = sessionState.value?.loginName || ''
+  const userId = sessionState.value?.userId || sessionState.value?.factors?.user?.id || ''
+
+  const query: Record<string, string> = {}
+  if (loginName) query.loginName = loginName
+  if (userId) query.userId = userId
+  if (authRequestId.value) query.requestId = authRequestId.value
+  if (samlRequestId.value) query.samlRequest = samlRequestId.value
+  if (typeof route.query.organization === 'string' && route.query.organization) {
+    query.organization = route.query.organization
+  }
+
+  // Clear unauthenticated partial session so returning to /login starts cleanly
+  sessionState.value = null
+  sessionCookie.value = null
+  currentStep.value = 'username'
+  prefilledUsername.value = loginName
+
+  navigateTo({ path: '/password', query })
 }
 </script>

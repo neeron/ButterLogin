@@ -299,6 +299,38 @@ a {
   color: var(--color-text);
 }
 
+.form-action-link {
+  margin-top: var(--space-4);
+}
+
+/* Password Complexity Checklist */
+.password-rules {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.password-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+}
+
+.password-rule svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.password-rule--met {
+  color: var(--color-success);
+}
+
 /* IDP buttons */
 .btn--idp {
   background: transparent;

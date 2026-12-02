@@ -143,3 +143,36 @@ export async function changePassword(event: H3Event, userId: string, currentPass
   })
   return sanitizeResponse(res)
 }
+
+export async function requestPasswordReset(event: H3Event, userId: string, urlTemplate?: string) {
+  const client = await getZitadelClient(UserService, event) as any
+  const sendLink: Record<string, any> = {
+    notificationType: 1, // NotificationType.Email
+  }
+  if (urlTemplate) {
+    sendLink.urlTemplate = urlTemplate
+  }
+
+  const res = await client.passwordReset({
+    userId,
+    medium: {
+      case: 'sendLink',
+      value: sendLink,
+    },
+  })
+  return sanitizeResponse(res)
+}
+
+export async function setUserPassword(event: H3Event, userId: string, newPassword: string, verificationCode?: string) {
+  const client = await getZitadelClient(UserService, event) as any
+  const payload: Record<string, any> = {
+    userId,
+    newPassword: { password: newPassword, changeRequired: false },
+  }
+  if (verificationCode) {
+    payload.verification = { case: 'verificationCode', value: verificationCode }
+  }
+
+  const res = await client.setPassword(payload)
+  return sanitizeResponse(res)
+}
