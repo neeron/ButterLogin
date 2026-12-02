@@ -16,12 +16,6 @@ export default defineNuxtConfig({
         },
       ],
       link: [
-        {
-          rel: 'stylesheet',
-          media: 'screen',
-          href: 'https://fontlibrary.org/face/nimbus-sans-l',
-          type: 'text/css',
-        },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
         {
