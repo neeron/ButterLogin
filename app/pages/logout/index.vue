@@ -3,18 +3,14 @@
     <div class="login-content">
       <h1 class="login-heading">Logging out</h1>
 
-      <div v-if="state === 'processing'" style="display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm);">
+      <div v-if="state === 'processing'" class="flex items-center gap-3 text-ink-muted text-sm">
         <span class="spinner"></span>
         <span>Please wait…</span>
       </div>
 
-      <div v-else-if="state === 'error'" class="alert alert--error">
-        <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" x2="12" y1="8" y2="12" />
-          <line x1="12" x2="12.01" y1="16" y2="16" />
-        </svg>
-        <span class="alert__text">{{ errorMessage }}</span>
+      <div v-else-if="state === 'error'" class="alert-error">
+        <span class="i-lucide-circle-alert size-4 mt-0.5" aria-hidden="true" />
+        <span class="flex-1">{{ errorMessage }}</span>
       </div>
     </div>
   </div>

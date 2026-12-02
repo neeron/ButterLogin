@@ -1,9 +1,7 @@
 <template>
   <div>
-    <button class="back-button" @click="goBack" id="btn-back-totp">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m15 18-6-6 6-6" />
-      </svg>
+    <button class="group back-button" @click="goBack" id="btn-back-totp">
+      <span class="i-lucide-chevron-left size-[15px] transition-transform duration-140 group-hover:-translate-x-0.5" aria-hidden="true" />
       Back
     </button>
 
@@ -19,7 +17,7 @@
           inputmode="numeric"
           pattern="[0-9]*"
           maxlength="6"
-          class="form-input form-input--otp"
+          class="form-input form-input-otp"
           placeholder="000000"
           autocomplete="one-time-code"
           autofocus
@@ -33,11 +31,11 @@
       <button
         id="btn-verify-totp"
         type="submit"
-        class="btn btn--primary"
+        class="btn-primary"
         :disabled="loading || code.length !== 6"
       >
         <span v-if="loading" class="spinner"></span>
-        <span v-else class="btn__text">Verify</span>
+        <span v-else>Verify</span>
       </button>
     </form>
   </div>

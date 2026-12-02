@@ -1,13 +1,13 @@
 <template>
-  <div v-if="webAuthnSupported" class="linked-accounts" style="margin-top: 1.5rem;">
-    <h3 style="font-size: var(--text-sm); font-weight: 600; color: var(--color-text); margin-bottom: var(--space-3);">Passkeys</h3>
+  <div v-if="webAuthnSupported" class="mt-6">
+    <h3 class="text-sm font-semibold text-ink mb-3">Passkeys</h3>
     <div class="session-info">
-      <div v-for="passkey in passkeys" :key="passkey.id" class="session-info__row" style="align-items: center;">
-        <span class="session-info__label">{{ passkey.name || 'Passkey' }}</span>
-        <div class="session-info__value" style="display: flex; justify-content: flex-end;">
+      <div v-for="passkey in passkeys" :key="passkey.id" class="session-info-row items-center">
+        <span class="session-info-label">{{ passkey.name || 'Passkey' }}</span>
+        <div class="session-info-value flex justify-end">
           <span
-            class="linked-username-btn"
-            :class="{ 'is-unlinking': removingPasskey === passkey.id }"
+            class="cursor-pointer transition-[text-decoration-color,color] duration-220 line-through decoration-transparent select-none inline-flex items-center justify-end flex-1"
+            :class="removingPasskey === passkey.id ? 'opacity-50 cursor-not-allowed' : 'hover:decoration-error hover:text-error'"
             @click="removingPasskey !== passkey.id && removePasskey(passkey.id)"
             title="Click to remove"
           >
@@ -16,43 +16,43 @@
         </div>
       </div>
       <!-- Register Passkey Row -->
-      <div class="session-info__row" style="align-items: center; min-height: 28px;">
-        <span class="session-info__label">New passkey</span>
-        <div class="session-info__value" style="display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex: 1;">
+      <div class="session-info-row items-center min-h-[28px]">
+        <span class="session-info-label">New passkey</span>
+        <div class="session-info-value flex justify-end items-center gap-2 flex-1">
           <template v-if="!showPasskeyInput">
-            <span class="link-account-btn" @click="showPasskeyInput = true">Register</span>
+            <span
+              class="cursor-pointer transition-[text-decoration-color,color] duration-220 underline decoration-transparent hover:decoration-ink select-none inline-flex items-center justify-end text-ink font-medium"
+              @click="showPasskeyInput = true"
+            >
+              Register
+            </span>
           </template>
           <template v-else>
-            <div class="passkey-input-container">
+            <div class="flex items-center gap-2 animate-slide-up-fade">
               <input 
                 v-model="newPasskeyName"
                 ref="passkeyInputRef"
                 type="text" 
                 placeholder="Name (e.g. MacBook)"
-                class="form-input passkey-input"
+                class="form-input py-1 text-sm max-w-[140px]"
                 @keyup.enter="newPasskeyName.trim() && !registeringPasskey && startPasskeyRegistration()"
               />
               <button 
-                class="icon-btn passkey-submit-btn" 
+                class="flex items-center justify-center size-6 rounded-full border-0 cursor-pointer bg-transparent text-ink-muted transition-all duration-140 enabled:hover:text-success enabled:hover:bg-success/10 disabled:opacity-50 disabled:cursor-not-allowed" 
                 :disabled="!newPasskeyName.trim() || registeringPasskey"
                 @click="newPasskeyName.trim() && !registeringPasskey && startPasskeyRegistration()"
                 title="Confirm"
               >
-                <svg v-if="!registeringPasskey" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <span v-else style="font-size: 12px;">...</span>
+                <span v-if="!registeringPasskey" class="i-lucide-check size-4" aria-hidden="true" />
+                <span v-else class="text-xs">...</span>
               </button>
               <button 
-                class="icon-btn passkey-cancel-btn"
+                class="flex items-center justify-center size-6 rounded-full border-0 cursor-pointer bg-transparent text-ink-muted transition-all duration-140 hover:text-error hover:bg-error/10"
                 v-if="!registeringPasskey"
                 @click="showPasskeyInput = false; newPasskeyName = ''"
                 title="Cancel"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
+                <span class="i-lucide-x size-4" aria-hidden="true" />
               </button>
             </div>
           </template>
@@ -150,94 +150,3 @@ onMounted(() => {
   }
 })
 </script>
-
-<style scoped>
-.linked-username-btn {
-  cursor: pointer;
-  transition: text-decoration-color var(--transition-normal), color var(--transition-normal);
-  text-decoration: line-through;
-  text-decoration-color: transparent;
-  user-select: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1;
-}
-.linked-username-btn:hover:not(.is-unlinking) {
-  text-decoration-color: var(--color-error);
-  color: var(--color-error);
-}
-.linked-username-btn.is-unlinking {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.link-account-btn {
-  cursor: pointer;
-  transition: text-decoration-color var(--transition-normal), color var(--transition-normal);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  user-select: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: var(--color-text);
-  font-weight: 500;
-}
-.link-account-btn:hover {
-  text-decoration-color: var(--color-text);
-}
-
-.passkey-input-container {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  animation: slideUpFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes slideUpFade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.passkey-input {
-  padding: 0.25rem 0;
-  font-size: var(--text-sm);
-  max-width: 140px;
-  border-bottom: 1.5px solid var(--color-border);
-}
-
-.icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  border: none;
-  cursor: pointer;
-  background: transparent;
-  color: var(--color-text-muted);
-  transition: all var(--transition-fast);
-}
-
-.passkey-submit-btn:not(:disabled):hover {
-  color: var(--color-success);
-  background: rgba(26, 138, 96, 0.1);
-}
-
-.passkey-submit-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.passkey-cancel-btn:hover {
-  color: var(--color-error);
-  background: rgba(255, 150, 0, 0.1);
-}
-</style>

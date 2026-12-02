@@ -18,8 +18,11 @@
     "nuxt": "^4.4.8"
   },
   "devDependencies": {
+    "@iconify-json/lucide": "^1.2.162",
     "@types/node": "^26.1.0",
+    "@unocss/nuxt": "^66.13.0",
     "typescript": "^6.0.3",
+    "unocss": "^66.13.0",
     "vue-tsc": "^3.3.6"
   }
 }

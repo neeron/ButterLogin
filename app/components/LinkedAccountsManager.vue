@@ -1,14 +1,14 @@
 <template>
-  <div v-if="allAccounts.length > 0" class="linked-accounts" style="margin-top: 1.5rem;">
-    <h3 style="font-size: var(--text-sm); font-weight: 600; color: var(--color-text); margin-bottom: var(--space-3);">Linked Accounts</h3>
+  <div v-if="allAccounts.length > 0" class="mt-6">
+    <h3 class="text-sm font-semibold text-ink mb-3">Linked Accounts</h3>
     <div class="session-info">
-      <div v-for="account in allAccounts" :key="account.id" class="session-info__row" style="align-items: center;">
-        <span class="session-info__label">{{ account.name }}</span>
-        <div class="session-info__value" style="display: flex; justify-content: flex-end;">
+      <div v-for="account in allAccounts" :key="account.id" class="session-info-row items-center">
+        <span class="session-info-label">{{ account.name }}</span>
+        <div class="session-info-value flex justify-end">
           <template v-if="account.isLinked">
             <span
-              class="linked-username-btn"
-              :class="{ 'is-unlinking': unlinking === account.id }"
+              class="cursor-pointer transition-[text-decoration-color,color] duration-220 line-through decoration-transparent select-none inline-flex items-center justify-end flex-1"
+              :class="unlinking === account.id ? 'opacity-50 cursor-not-allowed' : 'hover:decoration-error hover:text-error'"
               @click="unlinking !== account.id && unlinkAccount(account.id, account.linkedUserId)"
               title="Click to unlink"
             >
@@ -17,7 +17,7 @@
           </template>
           <span
             v-else
-            class="link-account-btn"
+            class="cursor-pointer transition-[text-decoration-color,color] duration-220 underline decoration-transparent hover:decoration-ink select-none inline-flex items-center justify-end text-ink font-medium"
             @click="startIdpLogin(account.id, getProviderSlug(account.type), sessionState?.sessionId)"
           >
             Link
@@ -100,40 +100,3 @@ function getProviderSlug(type: number | string): string {
   return 'generic'
 }
 </script>
-
-<style scoped>
-.linked-username-btn {
-  cursor: pointer;
-  transition: text-decoration-color var(--transition-normal), color var(--transition-normal);
-  text-decoration: line-through;
-  text-decoration-color: transparent;
-  user-select: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1;
-}
-.linked-username-btn:hover:not(.is-unlinking) {
-  text-decoration-color: var(--color-error);
-  color: var(--color-error);
-}
-.linked-username-btn.is-unlinking {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.link-account-btn {
-  cursor: pointer;
-  transition: text-decoration-color var(--transition-normal), color var(--transition-normal);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  user-select: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: var(--color-text);
-  font-weight: 500;
-}
-.link-account-btn:hover {
-  text-decoration-color: var(--color-text);
-}
-</style>

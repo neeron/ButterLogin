@@ -2,43 +2,30 @@
   <div class="login-layout">
     <div class="login-content">
       <div>
-        <div style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-8);">
-          <img v-if="userData?.type?.value?.profile?.avatarUrl" :src="userData.type.value.profile.avatarUrl" alt="Avatar" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;" />
-          <h1 class="login-heading welcome-heading" style="margin-bottom: 0;">Welcome back, {{ userData?.type?.value?.profile?.givenName || sessionState?.displayName || sessionState?.loginName }}</h1>
+        <div class="flex items-center gap-4 mb-8">
+          <img v-if="userData?.type?.value?.profile?.avatarUrl" :src="userData.type.value.profile.avatarUrl" alt="Avatar" class="size-12 rounded-full object-cover" />
+          <h1 class="login-heading mb-0 sm:whitespace-nowrap">Welcome back, {{ userData?.type?.value?.profile?.givenName || sessionState?.displayName || sessionState?.loginName }}</h1>
         </div>
 
-        <div class="verified-badges">
+        <div class="flex flex-wrap gap-2 mb-5">
           <span v-if="factors?.user" class="verified-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <span class="i-lucide-check size-[11px]" aria-hidden="true" />
             Identity
           </span>
           <span v-if="factors?.password" class="verified-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <span class="i-lucide-check size-[11px]" aria-hidden="true" />
             Password
           </span>
           <span v-if="factors?.webAuthN" class="verified-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <span class="i-lucide-check size-[11px]" aria-hidden="true" />
             Passkey
           </span>
           <span v-if="factors?.totp" class="verified-badge">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <span class="i-lucide-check size-[11px]" aria-hidden="true" />
             TOTP
           </span>
-          <button class="verified-badge secondary" @click="navigateTo('/password/change')" title="Change Password">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 3 4 7l4 4" />
-              <path d="M4 7h16" />
-              <path d="m16 21 4-4-4-4" />
-              <path d="M20 17H4" />
-            </svg>
+          <button class="verified-badge-secondary" @click="navigateTo('/password/change')" title="Change Password">
+            <span class="i-lucide-arrow-left-right size-[11px]" aria-hidden="true" />
             Password
           </button>
         </div>
@@ -49,20 +36,18 @@
           @unlinked="(idpId) => linkedIdps = linkedIdps.filter(l => l.idpId !== idpId)" 
         />
 
-        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+        <div class="flex gap-4 mt-6">
           <button
             id="btn-switch-account"
-            class="btn btn--secondary"
+            class="btn-secondary flex-1"
             @click="navigateTo('/login?prompt=select_account')"
-            style="flex: 1;"
           >
             <span>Switch account</span>
           </button>
           <button
             id="btn-sign-out"
-            class="btn btn--secondary"
+            class="btn-secondary flex-1"
             @click="handleSignOut"
-            style="flex: 1;"
           >
             <span>Sign out</span>
           </button>
@@ -159,11 +144,3 @@ async function handleSignOut() {
   navigateTo('/login')
 }
 </script>
-
-<style scoped>
-@media (min-width: 640px) {
-  .welcome-heading {
-    white-space: nowrap;
-  }
-}
-</style>
