@@ -24,6 +24,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Checkout repository
@@ -78,6 +80,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Attest build provenance
+        id: attest
+        if: steps.push_config.outputs.push == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
       - name: Write build summary
         shell: bash
         env:
@@ -85,6 +96,7 @@ jobs:
           TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.build.outputs.digest }}
           PUSHED: ${{ steps.push_config.outputs.push }}
+          ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
         run: |
           {
             echo "## Container Build & Publish Summary"
@@ -93,6 +105,9 @@ jobs:
               echo "**Registry Image:** \`${IMAGE_REF}\`"
               echo "**Digest:** \`${DIGEST}\`"
               echo "**Immutable Reference:** \`${IMAGE_REF}@${DIGEST}\`"
+              if [[ -n "$ATTESTATION_URL" ]]; then
+                echo "**Attestation:** [View build provenance](${ATTESTATION_URL})"
+              fi
               echo ""
               echo "### Published Tags"
               echo ""
@@ -109,6 +124,12 @@ jobs:
               echo "docker pull ${IMAGE_REF}@${DIGEST}"
               echo "# or with podman:"
               echo "podman pull ${IMAGE_REF}@${DIGEST}"
+              echo '```'
+              echo ""
+              echo "### Verify Attestation"
+              echo ""
+              echo '```bash'
+              echo "gh attestation verify oci://${IMAGE_REF}@${DIGEST} --owner ${{ github.repository_owner }}"
               echo '```'
             else
               echo "Container image built successfully for pull request verification."
