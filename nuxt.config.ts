@@ -2,7 +2,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@unocss/nuxt'],
+  modules: ['@unocss/nuxt', '@nuxt/test-utils/module'],
 
   app: {
     baseURL: process.env.NEXT_PUBLIC_BASE_PATH || '/',

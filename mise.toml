@@ -36,3 +36,11 @@ run = "pnpm exec nuxt typecheck"
 [tasks.clean]
 description = "Remove Nuxt build and cache artifacts"
 run = "rm -rf .nuxt .output .nitro .cache dist"
+
+[tasks.test]
+description = "Run all Vitest tests"
+run = "pnpm test"
+
+[tasks.test-coverage]
+description = "Run Vitest tests with coverage"
+run = "pnpm test:coverage"
