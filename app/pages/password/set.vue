@@ -1,30 +1,26 @@
 <template>
   <div class="login-layout">
     <div class="login-content">
-      <button v-if="!success" type="button" class="back-button" @click="goToLogin" id="btn-back-set-password">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
+      <button v-if="!success" type="button" class="group back-button" @click="goToLogin" id="btn-back-set-password">
+        <span class="i-lucide-chevron-left size-[15px] transition-transform duration-140 group-hover:-translate-x-0.5" aria-hidden="true" />
         Back to sign in
       </button>
 
       <!-- Success state -->
       <div v-if="success">
         <div class="success-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
+          <span class="i-lucide-check size-7 text-success" aria-hidden="true" />
         </div>
 
-        <h1 class="login-heading" style="margin-bottom: var(--space-3);">Password updated</h1>
-        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6); line-height: var(--leading-relaxed);">
+        <h1 class="login-heading mb-3">Password updated</h1>
+        <p class="text-ink-muted text-sm mb-6 leading-relaxed">
           Your password has been updated. You can now sign in with your new password.
         </p>
 
         <button
           id="btn-continue-login"
           type="button"
-          class="btn btn--primary"
+          class="btn-primary"
           @click="goToLogin"
         >
           Continue to sign in
@@ -33,23 +29,19 @@
 
       <!-- Set password form -->
       <div v-else>
-        <h1 class="login-heading" style="margin-bottom: var(--space-3);">Set new password</h1>
-        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6); line-height: var(--leading-relaxed);">
+        <h1 class="login-heading mb-3">Set new password</h1>
+        <p class="text-ink-muted text-sm mb-6 leading-relaxed">
           {{ isInitial ? 'Create a password for your account.' : 'Enter the verification code from your email and choose a new password.' }}
         </p>
 
-        <div v-if="loginName" class="user-badge" style="width: fit-content;">
-          <span class="user-badge__avatar">{{ initials }}</span>
+        <div v-if="loginName" class="user-badge">
+          <span class="user-badge-avatar">{{ initials }}</span>
           <span>{{ loginName }}</span>
         </div>
 
-        <div v-if="errorMsg" class="alert alert--error">
-          <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" x2="12" y1="8" y2="12" />
-            <line x1="12" x2="12.01" y1="16" y2="16" />
-          </svg>
-          <span class="alert__text">{{ errorMsg }}</span>
+        <div v-if="errorMsg" class="alert-error">
+          <span class="i-lucide-circle-alert size-4 mt-0.5" aria-hidden="true" />
+          <span class="flex-1">{{ errorMsg }}</span>
         </div>
 
         <form @submit.prevent="handleSubmit" id="password-set-form">
@@ -108,7 +100,7 @@
               required
               :disabled="loading"
             />
-            <p v-if="confirmPassword && newPassword !== confirmPassword" class="form-hint" style="color: var(--color-error);">
+            <p v-if="confirmPassword && newPassword !== confirmPassword" class="form-hint text-error">
               Passwords do not match.
             </p>
           </div>
@@ -116,11 +108,11 @@
           <button
             id="btn-set-password"
             type="submit"
-            class="btn btn--primary"
+            class="btn-primary"
             :disabled="!canSubmit"
           >
             <span v-if="loading" class="spinner"></span>
-            <span v-else class="btn__text">Set password</span>
+            <span v-else>Set password</span>
           </button>
         </form>
       </div>

@@ -3,15 +3,15 @@
     <div class="login-content">
       <h1 class="login-heading">Processing Login...</h1>
       
-      <div v-if="loading" class="flex-center">
-        <div class="spinner spinner--large"></div>
+      <div v-if="loading" class="flex flex-col items-center justify-center py-8">
+        <div class="spinner size-12 border-4"></div>
         <p class="mt-4 text-center">Please wait while we complete your sign in.</p>
       </div>
 
-      <div v-if="error" class="alert alert--error mt-4">
+      <div v-if="error" class="alert-error mt-4">
         {{ error.message }}
         <div class="mt-4 text-center">
-          <button class="btn btn--secondary" @click="goBackToLogin">Return to Login</button>
+          <button class="btn-secondary" @click="goBackToLogin">Return to Login</button>
         </div>
       </div>
     </div>
@@ -100,24 +100,3 @@ function goBackToLogin() {
   navigateTo({ path: '/login', query })
 }
 </script>
-
-<style scoped>
-.flex-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 0;
-}
-.spinner--large {
-  width: 3rem;
-  height: 3rem;
-  border-width: 4px;
-}
-.mt-4 {
-  margin-top: 1rem;
-}
-.text-center {
-  text-align: center;
-}
-</style>

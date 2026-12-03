@@ -8,7 +8,12 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run --project unit",
+    "test:nuxt": "vitest run --project nuxt",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@connectrpc/connect": "^2.1.2",
@@ -18,8 +23,17 @@
     "nuxt": "^4.4.8"
   },
   "devDependencies": {
+    "@iconify-json/lucide": "^1.2.162",
+    "@nuxt/test-utils": "^4.4.0",
     "@types/node": "^26.1.0",
+    "@unocss/nuxt": "^66.13.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "h3": "^1.15.11",
+    "happy-dom": "^21.0.4",
     "typescript": "^6.0.3",
+    "unocss": "^66.13.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.6"
   }
 }

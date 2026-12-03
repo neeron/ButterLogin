@@ -1,16 +1,14 @@
 <template>
   <div>
-    <button class="back-button" @click="goBack" id="btn-back-password">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m15 18-6-6 6-6" />
-      </svg>
+    <button class="group back-button" @click="goBack" id="btn-back-password">
+      <span class="i-lucide-chevron-left size-[15px] transition-transform duration-140 group-hover:-translate-x-0.5" aria-hidden="true" />
       Back
     </button>
 
     <h1 class="login-heading">So close...</h1>
 
-    <div class="user-badge" style="width: fit-content;">
-      <span class="user-badge__avatar">{{ initials }}</span>
+    <div class="user-badge">
+      <span class="user-badge-avatar">{{ initials }}</span>
       <span>{{ displayName }}</span>
     </div>
 
@@ -32,18 +30,18 @@
       <button
         id="btn-verify-password"
         type="submit"
-        class="btn btn--primary"
+        class="btn-primary"
         :disabled="loading || !password"
       >
         <span v-if="loading" class="spinner"></span>
-        <span v-else class="btn__text">Sign in</span>
+        <span v-else>Sign in</span>
       </button>
 
-      <div v-if="canResetPassword" class="form-action-link">
+      <div v-if="canResetPassword" class="mt-4">
         <button
           id="btn-forgot-password"
           type="button"
-          class="btn btn--ghost"
+          class="btn-ghost"
           :disabled="loading"
           @click="goToPasswordReset"
         >

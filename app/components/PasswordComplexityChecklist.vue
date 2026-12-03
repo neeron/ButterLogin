@@ -1,35 +1,13 @@
 <template>
-  <ul v-if="evaluation.rules.length > 0" class="password-rules" aria-live="polite">
+  <ul v-if="evaluation.rules.length > 0" class="list-none flex flex-col gap-2 mt-3" aria-live="polite">
     <li
       v-for="rule in evaluation.rules"
       :key="rule.key"
-      class="password-rule"
-      :class="{ 'password-rule--met': rule.met }"
+      class="flex items-center gap-2 text-xs transition-colors duration-140"
+      :class="rule.met ? 'text-success' : 'text-ink-muted'"
     >
-      <svg
-        v-if="rule.met"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M20 6 9 17l-5-5" />
-      </svg>
-      <svg
-        v-else
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <circle cx="12" cy="12" r="8" />
-      </svg>
+      <span v-if="rule.met" class="i-lucide-check size-[14px]" aria-hidden="true" />
+      <span v-else class="i-lucide-circle size-[14px]" aria-hidden="true" />
       <span>{{ rule.label }}</span>
     </li>
   </ul>

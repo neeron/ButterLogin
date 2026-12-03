@@ -1,25 +1,19 @@
 <template>
   <div class="login-layout">
     <div class="login-content">
-      <button type="button" class="back-button" @click="goToLogin" id="btn-back-reset">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
+      <button type="button" class="group back-button" @click="goToLogin" id="btn-back-reset">
+        <span class="i-lucide-chevron-left size-[15px] transition-transform duration-140 group-hover:-translate-x-0.5" aria-hidden="true" />
         Back to sign in
       </button>
 
       <!-- Policy disabled state -->
       <div v-if="policyDisabled">
         <h1 class="login-heading">Password reset unavailable</h1>
-        <div class="alert alert--error">
-          <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" x2="12" y1="8" y2="12" />
-            <line x1="12" x2="12.01" y1="16" y2="16" />
-          </svg>
-          <span class="alert__text">Password reset is disabled by your organization policy.</span>
+        <div class="alert-error">
+          <span class="i-lucide-circle-alert size-4 mt-0.5" aria-hidden="true" />
+          <span class="flex-1">Password reset is disabled by your organization policy.</span>
         </div>
-        <button type="button" class="btn btn--primary" @click="goToLogin">
+        <button type="button" class="btn-primary" @click="goToLogin">
           Back to sign in
         </button>
       </div>
@@ -27,36 +21,28 @@
       <!-- Sent confirmation state -->
       <div v-else-if="sent">
         <div class="success-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
+          <span class="i-lucide-check size-7 text-success" aria-hidden="true" />
         </div>
 
-        <h1 class="login-heading" style="margin-bottom: var(--space-3);">Check your email</h1>
-        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6); line-height: var(--leading-relaxed);">
-          If an account matches <strong v-if="loginName" style="color: var(--color-text);">{{ loginName }}</strong><span v-else>your details</span>, we&rsquo;ve sent a password reset link and verification code to its email address.
+        <h1 class="login-heading mb-3">Check your email</h1>
+        <p class="text-ink-muted text-sm mb-6 leading-relaxed">
+          If an account matches <strong v-if="loginName" class="text-ink">{{ loginName }}</strong><span v-else>your details</span>, we&rsquo;ve sent a password reset link and verification code to its email address.
         </p>
 
-        <div v-if="errorMsg" class="alert alert--error">
-          <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" x2="12" y1="8" y2="12" />
-            <line x1="12" x2="12.01" y1="16" y2="16" />
-          </svg>
-          <span class="alert__text">{{ errorMsg }}</span>
+        <div v-if="errorMsg" class="alert-error">
+          <span class="i-lucide-circle-alert size-4 mt-0.5" aria-hidden="true" />
+          <span class="flex-1">{{ errorMsg }}</span>
         </div>
 
-        <div v-if="resentNotice" class="alert alert--success">
-          <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          <span class="alert__text">Reset email sent again.</span>
+        <div v-if="resentNotice" class="alert-success">
+          <span class="i-lucide-check size-4 mt-0.5" aria-hidden="true" />
+          <span class="flex-1">Reset email sent again.</span>
         </div>
 
         <button
           id="btn-enter-code"
           type="button"
-          class="btn btn--primary"
+          class="btn-primary"
           @click="goToSetPassword"
         >
           Enter code manually
@@ -65,42 +51,37 @@
         <button
           id="btn-resend-reset"
           type="button"
-          class="btn btn--secondary"
+          class="btn-secondary"
           :disabled="loading"
           @click="handleResend"
         >
-          <span v-if="loading" class="spinner spinner--sm"></span>
+          <span v-if="loading" class="spinner-sm"></span>
           <span v-else>Resend email</span>
         </button>
       </div>
 
       <!-- Request reset form -->
       <div v-else>
-        <h1 class="login-heading" style="margin-bottom: var(--space-3);">Reset password</h1>
-        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6); line-height: var(--leading-relaxed);">
+        <h1 class="login-heading mb-3">Reset password</h1>
+        <p class="text-ink-muted text-sm mb-6 leading-relaxed">
           We&rsquo;ll send a password reset link and code to the email address on file.
         </p>
 
-        <div v-if="errorMsg" class="alert alert--error">
-          <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" x2="12" y1="8" y2="12" />
-            <line x1="12" x2="12.01" y1="16" y2="16" />
-          </svg>
-          <span class="alert__text">{{ errorMsg }}</span>
+        <div v-if="errorMsg" class="alert-error">
+          <span class="i-lucide-circle-alert size-4 mt-0.5" aria-hidden="true" />
+          <span class="flex-1">{{ errorMsg }}</span>
         </div>
 
         <form @submit.prevent="handleSubmit" id="password-reset-form">
           <div v-if="hasPrefilledLogin && !editingLogin">
-            <div class="user-badge" style="width: fit-content;">
-              <span class="user-badge__avatar">{{ initials }}</span>
+            <div class="user-badge">
+              <span class="user-badge-avatar">{{ initials }}</span>
               <span>{{ loginName }}</span>
             </div>
-            <div style="margin-bottom: var(--space-4);">
+            <div class="mb-4">
               <button
                 type="button"
-                class="btn btn--ghost"
-                style="font-size: var(--text-xs);"
+                class="btn-ghost text-xs"
                 @click="switchAccount"
               >
                 Use a different account
@@ -126,11 +107,11 @@
           <button
             id="btn-send-reset"
             type="submit"
-            class="btn btn--primary"
+            class="btn-primary"
             :disabled="loading || (!loginName.trim() && !userId)"
           >
             <span v-if="loading" class="spinner"></span>
-            <span v-else class="btn__text">Send reset link</span>
+            <span v-else>Send reset link</span>
           </button>
         </form>
       </div>

@@ -2,28 +2,22 @@
   <div class="login-layout">
     <div class="login-content">
       <div>
-        <h1 class="login-heading" style="margin-bottom: var(--space-2);">Change Password</h1>
-        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6);">
+        <h1 class="login-heading mb-2">Change Password</h1>
+        <p class="text-ink-muted text-sm mb-6">
           Enter your current password and a new password.
         </p>
 
-        <form @submit.prevent="handleSubmit" style="display: flex; flex-direction: column; gap: var(--space-4);">
+        <form @submit.prevent="handleSubmit" class="flex flex-col gap-4">
           <!-- Error Alert -->
-          <div v-if="errorMsg" class="alert alert--error">
-            <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" x2="12" y1="8" y2="12" />
-              <line x1="12" x2="12.01" y1="16" y2="16" />
-            </svg>
-            <span class="alert__text">{{ errorMsg }}</span>
+          <div v-if="errorMsg" class="alert-error">
+            <span class="i-lucide-circle-alert size-4 mt-0.5" aria-hidden="true" />
+            <span class="flex-1">{{ errorMsg }}</span>
           </div>
 
           <!-- Success Alert -->
-          <div v-if="successMsg" class="alert alert--success" style="background: rgba(26, 138, 96, 0.1); color: var(--color-success); border-color: var(--color-success);">
-            <svg class="alert__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
-            <span class="alert__text">{{ successMsg }}</span>
+          <div v-if="successMsg" class="alert-success">
+            <span class="i-lucide-check size-4 mt-0.5" aria-hidden="true" />
+            <span class="flex-1">{{ successMsg }}</span>
           </div>
 
           <div class="form-group">
@@ -62,12 +56,11 @@
             />
           </div>
 
-          <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+          <div class="flex gap-4 mt-6">
             <button
               type="button"
-              class="btn btn--secondary"
+              class="btn-secondary flex-1"
               @click="navigateTo('/signedin')"
-              style="flex: 1;"
               :disabled="loading"
             >
               <span>{{ successMsg ? 'Back to account' : 'Cancel' }}</span>
@@ -75,8 +68,7 @@
             <button
               v-if="!successMsg"
               type="submit"
-              class="btn btn--primary"
-              style="flex: 1;"
+              class="btn-primary flex-1"
               :disabled="loading || !currentPassword || !newPassword || newPassword !== confirmPassword"
             >
               <span v-if="loading">Saving...</span>

@@ -3,7 +3,7 @@
     <div class="login-content">
       <h1 class="login-heading">Complete Registration</h1>
 
-      <div v-if="error" class="alert alert--error mt-4 mb-4">
+      <div v-if="error" class="alert-error mt-4 mb-4">
         {{ error.message }}
       </div>
 
@@ -23,11 +23,11 @@
           <input id="email" v-model="form.email" type="email" class="form-input" required :disabled="loading" />
         </div>
 
-        <div class="mt-6 flex-between">
-          <button type="button" class="btn btn--secondary" @click="goBackToLogin" :disabled="loading">Cancel</button>
-          <button type="submit" class="btn btn--primary" :disabled="loading">
+        <div class="mt-6 flex justify-between items-center gap-4">
+          <button type="button" class="btn-secondary" @click="goBackToLogin" :disabled="loading">Cancel</button>
+          <button type="submit" class="btn-primary" :disabled="loading">
             <span v-if="loading" class="spinner"></span>
-            <span v-else class="btn__text">Complete</span>
+            <span v-else>Complete</span>
           </button>
         </div>
       </form>
@@ -105,20 +105,3 @@ function goBackToLogin() {
   navigateTo('/login')
 }
 </script>
-
-<style scoped>
-.mt-4 { margin-top: 1rem; }
-.mt-6 { margin-top: 1.5rem; }
-.mb-4 { margin-bottom: 1rem; }
-.flex-between {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.form-label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: var(--text);
-}
-</style>

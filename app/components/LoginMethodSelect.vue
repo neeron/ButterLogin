@@ -1,64 +1,48 @@
 <template>
   <div>
-    <button class="back-button" @click="goBack" id="btn-back-methods">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m15 18-6-6 6-6" />
-      </svg>
+    <button class="group back-button" @click="goBack" id="btn-back-methods">
+      <span class="i-lucide-chevron-left size-[15px] transition-transform duration-140 group-hover:-translate-x-0.5" aria-hidden="true" />
       Back
     </button>
 
     <h1 class="login-heading">Prove it.</h1>
 
-    <div class="user-badge" style="width: fit-content; margin-bottom: var(--space-6);">
-      <span class="user-badge__avatar">{{ initials }}</span>
+    <div class="user-badge mb-6">
+      <span class="user-badge-avatar">{{ initials }}</span>
       <span>{{ displayName }}</span>
     </div>
 
-    <div class="method-list">
+    <div class="flex flex-col gap-2">
       <button
         v-if="hasPassword"
-        class="method-card"
+        class="group method-card"
         @click="selectMethod('password')"
         id="btn-method-password"
       >
-        <div class="method-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
+        <div class="flex items-center justify-center size-9 shrink-0">
+          <span class="i-lucide-lock size-5 text-ink" aria-hidden="true" />
         </div>
-        <div class="method-card__info">
-          <div class="method-card__title">Password</div>
-          <div class="method-card__desc">Sign in with your password</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-base font-semibold">Password</div>
+          <div class="text-sm text-ink-muted mt-1">Sign in with your password</div>
         </div>
-        <div class="method-card__arrow">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </div>
+        <span class="i-lucide-chevron-right size-[18px] text-ink-muted transition-transform duration-140 group-hover:translate-x-[3px] group-hover:text-ink" aria-hidden="true" />
       </button>
 
       <button
         v-if="hasPasskey"
-        class="method-card"
+        class="group method-card"
         @click="selectMethod('passkey')"
         id="btn-method-passkey"
       >
-        <div class="method-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z" />
-            <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
-          </svg>
+        <div class="flex items-center justify-center size-9 shrink-0">
+          <span class="i-lucide-key-round size-5 text-ink" aria-hidden="true" />
         </div>
-        <div class="method-card__info">
-          <div class="method-card__title">Passkey</div>
-          <div class="method-card__desc">Fingerprint, face, or security key</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-base font-semibold">Passkey</div>
+          <div class="text-sm text-ink-muted mt-1">Fingerprint, face, or security key</div>
         </div>
-        <div class="method-card__arrow">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </div>
+        <span class="i-lucide-chevron-right size-[18px] text-ink-muted transition-transform duration-140 group-hover:translate-x-[3px] group-hover:text-ink" aria-hidden="true" />
       </button>
     </div>
   </div>

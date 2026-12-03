@@ -3,10 +3,7 @@
     <h1 class="login-heading">Who are you?</h1>
 
     <div v-if="samlRequestId" class="saml-badge">
-      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-      </svg>
+      <span class="i-lucide-shield size-3" aria-hidden="true" />
       SAML request
     </div>
 
@@ -16,35 +13,35 @@
           autocomplete="username" autofocus required :disabled="loading" />
       </div>
 
-      <button id="btn-continue" type="submit" class="btn btn--primary" :disabled="loading || !loginName.trim()">
+      <button id="btn-continue" type="submit" class="btn-primary" :disabled="loading || !loginName.trim()">
         <span v-if="loading" class="spinner"></span>
-        <span v-else class="btn__text">Continue</span>
+        <span v-else>Continue</span>
       </button>
 
-      <div v-if="knownSessionsCookie && knownSessionsCookie.length > 0" style="margin-top: var(--space-4); text-align: left;">
-        <span style="font-size: var(--text-sm); color: var(--color-text-muted);">Already signed in? </span>
-        <a href="#" @click.prevent="currentStep = 'account-picker'" class="auth-footer__link" style="font-size: var(--text-sm);">Choose an account</a>
+      <div v-if="knownSessionsCookie && knownSessionsCookie.length > 0" class="mt-4 text-left">
+        <span class="text-sm text-ink-muted">Already signed in? </span>
+        <a href="#" @click.prevent="currentStep = 'account-picker'" class="auth-footer-link text-sm">Choose an account</a>
       </div>
     </form>
 
-    <div v-if="activeIdps && activeIdps.length > 0" class="idp-section">
+    <div v-if="activeIdps && activeIdps.length > 0" class="mt-4">
       <div class="divider">
-        <span class="divider__text">or</span>
+        <span>or</span>
       </div>
 
-      <div class="idp-list">
-        <button v-for="idp in activeIdps" :key="idp.id" type="button" class="btn btn--secondary btn--idp"
+      <div class="flex flex-col gap-2">
+        <button v-for="idp in activeIdps" :key="idp.id" type="button" class="btn-secondary"
           :disabled="loading" @click="startIdpLogin(idp.id)">
-          <span class="btn__text">Continue with {{ idp.name }}</span>
+          <span>Continue with {{ idp.name }}</span>
         </button>
       </div>
     </div>
 
-    <div class="auth-footer">
-      <p class="auth-footer__text">
+    <div class="mt-8">
+      <p class="text-xs text-ink-muted">
         <a href="https://github.com/neeron/ButterLogin" target="_blank" rel="noopener"
-          class="auth-footer__link">ButterLogin</a> for <a href="https://zitadel.com" target="_blank"
-          rel="noopener" class="auth-footer__link">Zitadel</a>.
+          class="auth-footer-link">ButterLogin</a> for <a href="https://zitadel.com" target="_blank"
+          rel="noopener" class="auth-footer-link">Zitadel</a>.
       </p>
     </div>
   </div>
